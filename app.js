@@ -7,12 +7,17 @@
   const heroById = Object.fromEntries(D.heroes.map(h => [h.id, h]));
 
   // ── state: {h: {id: {m, s, e (count)}}, t: {name: {m, s, e}}} ──
+  // data.js initial/init = the owner's progress when the page was built. Only applied on the owner's own copy
+  // (localhost / opened as a file); the published site (GitHub Pages) starts every new visitor blank.
+  const OWNER = location.protocol === 'file:' || ['localhost', '127.0.0.1', ''].includes(location.hostname);
   function initialState() {
     const h = {};
     for (const x of D.heroes) h[x.id] = { m: 0, s: 0, e: 0 };
-    D.initial.m.forEach(id => h[id].m = 1);
-    D.initial.s.forEach(id => h[id].s = 1);
-    D.initial.e.forEach(id => h[id].e = D.encore[heroById[id].cost]);
+    if (OWNER) {
+      D.initial.m.forEach(id => h[id].m = 1);
+      D.initial.s.forEach(id => h[id].s = 1);
+      D.initial.e.forEach(id => h[id].e = D.encore[heroById[id].cost]);
+    }
     return { h, t: {} };
   }
   let S;
@@ -20,7 +25,7 @@
   if (!S || !S.h) S = initialState();
   for (const x of D.heroes) if (!S.h[x.id]) S.h[x.id] = { m: 0, s: 0, e: 0 };
   if (!S.t) S.t = {};
-  for (const t of D.traits) if (!S.t[t.name]) S.t[t.name] = { m: t.init.m, s: t.init.s, e: t.init.e };
+  for (const t of D.traits) if (!S.t[t.name]) S.t[t.name] = OWNER ? { m: t.init.m, s: t.init.s, e: t.init.e } : { m: 0, s: 0, e: 0 };
   const save = () => localStorage.setItem(KEY, JSON.stringify(S));
 
   const need = h => D.encore[h.cost];
