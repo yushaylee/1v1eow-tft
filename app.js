@@ -165,10 +165,11 @@
       ${k === 'e' ? '<span class="qstatic"><i class="qi e"></i></span>' : `<button class="q ${k}${on ? ' on' : ''}" data-q="${k}"><i class="qi ${k}"></i></button>`}
       <div class="rt"><div class="rl">${T_LABEL[k]}</div><div class="rx">${lvText(t, t[k])}</div></div></div>`;
   }
+  const traitHeroes = t => t.heroes.map(id => { const h = heroById[id]; return `<img class="c${h.cost}" src="${h.icon}" alt="" title="${esc(h.name)}" loading="lazy">`; }).join('');
   function traitHTML(t) {
     const st = S.t[t.name];
     const full = st.m && st.s, lit = st.m || st.s;
-    const hs = t.heroes.map(id => { const h = heroById[id]; return `<img class="c${h.cost}" src="${h.icon}" alt="" title="${esc(h.name)}" loading="lazy">`; }).join('');
+    const hs = traitHeroes(t);
     return `<div class="tcard${full ? ' full' : ''}" data-t="${esc(t.name)}">
       <div class="th"><div class="ticon${lit ? ' lit' : ''}"><i style="--m:url('${t.icon}')"></i></div>
         <div class="tinfo"><div class="tname">${esc(t.name)}</div><div class="ths">${hs}</div></div>
@@ -183,6 +184,26 @@
     localStorage.setItem(FOLD, on ? '1' : '0');
   }
   setFold(localStorage.getItem(FOLD) === '1');
+  // folded cards: clicking the trait icon or name pops up the details the fold hid (heroes + the three requirements)
+  let popFor = null;
+  function showPop(anchor, t) {
+    const st = S.t[t.name], pop = $('#tpop');
+    popFor = t.name;
+    // the same card the expanded view shows (header + hero icons, rows, colours); read-only
+    pop.innerHTML = `<div class="tcard${st.m && st.s ? ' full' : ''}">
+      <div class="th"><div class="ticon${st.m || st.s ? ' lit' : ''}"><i style="--m:url('${t.icon}')"></i></div><div class="tinfo"><div class="tname">${esc(t.name)}</div><div class="ths">${traitHeroes(t)}</div></div></div>
+      ${tRow(t, 'm')}${tRow(t, 's')}${tRow(t, 'e')}</div>`;
+    pop.classList.remove('hidden');
+    const r = anchor.getBoundingClientRect(), b = pop.getBoundingClientRect();
+    let x = r.left, y = r.bottom + 8;
+    if (y + b.height > innerHeight - 8) y = r.top - b.height - 8;
+    x = Math.max(8, Math.min(x, innerWidth - b.width - 8));
+    pop.style.left = x + 'px'; pop.style.top = Math.max(8, y) + 'px';
+  }
+  function hidePop() { popFor = null; $('#tpop').classList.add('hidden'); }
+  addEventListener('keydown', ev => { if (ev.key === 'Escape') hidePop(); });
+  addEventListener('scroll', () => popFor && hidePop(), { passive: true });
+  addEventListener('resize', () => popFor && hidePop());
   function renderTraits() {
     const vis = D.traits.filter(t => !hide.t || !traitDone(t));
     $('#traitList').innerHTML = vis.length ? vis.map(traitHTML).join('') : '<div class="nomatch">全部都完成了！</div>';
@@ -278,6 +299,13 @@
   document.addEventListener('click', ev => {
     const t = ev.target;
     if (t.closest('#confirm')) return;
+    const pt = t.closest('#traits.folded .ticon, #traits.folded .tinfo');
+    if (pt) {
+      const card = pt.closest('.tcard'), name = card.dataset.t;
+      if (popFor === name) hidePop(); else showPop(card.querySelector('.ticon'), D.traits.find(x => x.name === name));
+      return;
+    }
+    if (!t.closest('#tpop')) hidePop();
     const ed = t.closest('.enc-edit');
     if (ed) { askCount(ed, ed.dataset.k); return; }
     const tab = t.closest('nav button');
