@@ -99,6 +99,10 @@ nav .ns em, nav .ns .den { font-style: normal; }
 @keyframes rollUp { from { transform: translateY(0); } to { transform: translateY(-50%); } }
 @keyframes rollDown { from { transform: translateY(-50%); } to { transform: translateY(0); } }
 nav .ns span:last-child .qi { color: var(--blue); }
+/* 🔄 count at the top is editable (安可 can repeat): no /94 cap, a soft pill that lights up on hover */
+nav .ns .enc-edit { padding: 0 6px; margin: 0 -6px; border-radius: 999px; cursor: pointer; transition: background .15s, box-shadow .15s; }
+nav .ns .enc-edit .dn { display: none; }
+nav .ns .enc-edit:hover { background: rgba(255, 255, 255, .55); box-shadow: 0 0 0 1px var(--blue-bd); }
 
 .total { margin-left: auto; display: flex; align-items: center; gap: 8px; color: #d9d0ff; }
 .tsum { display: inline-flex; gap: 12px; margin-right: 6px; color: #fff; font-weight: 600; }
@@ -204,6 +208,8 @@ main { max-width: 1400px; margin: 0 auto; padding: 14px 18px 40px; }
 .trow { flex: 1; display: flex; align-items: center; gap: 10px; padding: 6px 6px; margin: 0 -6px; border-top: 1px dashed #e2dacd; border-radius: 4px; }
 .trow.on { background: var(--irid); border-top-color: transparent; }
 .trow .q { height: 34px; }
+.trow .qstatic { flex: none; width: 32px; height: 34px; display: flex; align-items: center; justify-content: center; color: var(--grey-ic); }  /* 安可 row: icon only, no button */
+.trow .qstatic .qi { width: 17px; height: 17px; }
 .trow .rt { flex: 1; min-width: 0; }
 .trow .rl { font-size: 12px; color: var(--ink-dim); font-weight: 600; }
 .trow.on .rl { color: var(--blue); }
@@ -269,6 +275,13 @@ main { max-width: 1400px; margin: 0 auto; padding: 14px 18px 40px; }
 .cf-step { width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--blue-bd); background: var(--blue-soft); color: var(--blue);
   font-weight: 700; font-size: 12px; padding: 0; line-height: 1; }
 .cf-detail .cf-sub { font-size: 13px; }
+/* 安可 count editor: typeable number between − and ＋ */
+.cf-in { width: 56px; height: 28px; padding: 0 4px; text-align: center; font: 700 15px/1 inherit; font-variant-numeric: tabular-nums;
+  color: var(--ink); background: #fff; border: 1px solid #d6cfc3; border-radius: 6px; -moz-appearance: textfield; appearance: textfield; }
+.cf-in::-webkit-inner-spin-button, .cf-in::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.cf-in:focus { outline: none; border-color: var(--blue-bd); box-shadow: 0 0 0 2px var(--blue-soft); }
+.cf-in.chg { color: var(--blue); }
+.cf-unit { margin-left: 4px; color: var(--ink-dim); }
 .cf-btns { display: flex; justify-content: center; gap: 8px; margin-top: 12px; }
 .cf-btns button { min-width: 80px; padding: 7px 18px; border-radius: 6px; border: 1px solid #d6cfc3; background: #f1ede6; }
 .cf-btns button:hover { border-color: var(--blue-bd); }

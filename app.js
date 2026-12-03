@@ -30,39 +30,39 @@
 
   const need = h => D.encore[h.cost];
   const eDone = h => S.h[h.id].e >= need(h);
+  // 安可 can be done again and again, so it is no longer ticked per hero / trait: each tab has one count the user
+  // edits (S.he heroes, S.te traits). First load after the change starts them from the old ticks.
+  if (S.he == null) S.he = D.heroes.filter(eDone).length;
+  if (S.te == null) S.te = D.traits.filter(t => S.t[t.name].e).length;
   let traitSel = null;
 
   // ── heroes ──
   const traitIcon = t => D.traitIcons[t] ? `<i class="ti" style="--m:url('${D.traitIcons[t]}')"></i>` : '';
   const qBtn = (h, k) => {
     const st = S.h[h.id];
-    if (k === 'e') {
-      const n = Math.min(st.e, need(h)), on = st.e >= need(h);
-      return `<button class="q e${on ? ' on' : n ? ' part' : ''}" data-q="e"><i class="qi e"></i><span class="cnt"><i class="num">${n}</i>/${need(h)}</span></button>`;
-    }
     return `<button class="q ${k}${st[k] ? ' on' : ''}" data-q="${k}"><i class="qi ${k}"></i></button>`;
   };
 
   function cardHTML(h) {
     const st = S.h[h.id];
-    const full = st.m && st.s && eDone(h), none = !st.m && !st.s && !st.e;
+    const full = st.m && st.s, none = !st.m && !st.s;
     const lk = h.unlock ? '<span class="lk"></span>' : '';
     const lv = h.unlock && h.unlock.level ? `<span class="lv">Lv${h.unlock.level}</span>` : '';
     const trs = h.traits.map(t => `<button class="tr${t === traitSel ? ' on' : ''}" data-trait="${esc(t)}"><i style="--m:url('${D.traitIcons[t] || ''}')"></i><span>${esc(t)}</span></button>`).join('');
     return `<div class="card c${h.cost}${full ? ' full' : ''}${none ? ' none' : ''}" data-id="${h.id}">
       <div class="pf" data-tipable>${lk}<img src="${h.icon}" alt="" loading="lazy"></div>
       <div class="info"><div class="nm" data-tipable>${esc(h.name)}${lv}</div><div class="trs">${trs}</div></div>
-      <div class="qs">${qBtn(h, 'm')}${qBtn(h, 's')}${qBtn(h, 'e')}</div>
+      <div class="qs">${qBtn(h, 'm')}${qBtn(h, 's')}</div>
     </div>`;
   }
 
   function counts(list) {
     let m = 0, s = 0, e = 0;
-    for (const h of list) { const st = S.h[h.id]; m += st.m ? 1 : 0; s += st.s ? 1 : 0; e += eDone(h) ? 1 : 0; }
-    return { m, s, e, n: list.length };
+    for (const h of list) { const st = S.h[h.id]; m += st.m ? 1 : 0; s += st.s ? 1 : 0; }
+    return { m, s, e: S.he, n: list.length };
   }
   // number slots are built once; later changes roll in (up when it grows, down when it shrinks)
-  const statHTML = p => ['m', 's', 'e'].map(k => `<span><i class="qi ${k}"></i><em><b class="num" id="${p}-${k}"></b><small class="dn">/<i class="den ${p}-n"></i></small></em></span>`).join('');
+  const statHTML = p => ['m', 's', 'e'].map(k => `<span${k === 'e' ? ` class="enc-edit" data-k="${p === 'hs' ? 'he' : 'te'}"` : ''}><i class="qi ${k}"></i><em><b class="num" id="${p}-${k}"></b><small class="dn">/<i class="den ${p}-n"></i></small></em></span>`).join('');
   // a freshly rendered number rolls in from the value it had before the re-render
   function rollFrom(el, old) {
     if (!el) return;
@@ -126,16 +126,15 @@
     const h = heroById[id];
     const el = document.querySelector(`.card[data-id="${id}"]`);
     if (!el) return renderSum();
-    const old = el.querySelector('.cnt .num').textContent;
     el.outerHTML = cardHTML(h);
-    rollFrom(document.querySelector(`.card[data-id="${id}"] .cnt .num`), old);
     renderSum();
   }
 
   // ── traits ──
   function traitCounts() {
     let m = 0, s = 0, e = 0;
-    for (const t of D.traits) { const st = S.t[t.name]; m += st.m; s += st.s; e += st.e; }
+    for (const t of D.traits) { const st = S.t[t.name]; m += st.m; s += st.s; }
+    e = S.te;
     return { m, s, e, n: D.traits.length + D.traitsPending };
   }
   // bp counts only make sense when the gold tier is reachable with the trait's own heroes (K/DA counts stars)
@@ -148,19 +147,19 @@
   }
   const T_LABEL = { m: '開場', s: '主要演出', e: '要不要來首安可曲' };
   function tRow(t, k) {
-    const on = S.t[t.name][k];
+    const on = k !== 'e' && S.t[t.name][k];   // 安可 row: requirement text only, no button (counted at the top)
     return `<div class="trow${on ? ' on' : ''}">
-      <button class="q ${k}${on ? ' on' : ''}" data-q="${k}"><i class="qi ${k}"></i></button>
+      ${k === 'e' ? '<span class="qstatic"><i class="qi e"></i></span>' : `<button class="q ${k}${on ? ' on' : ''}" data-q="${k}"><i class="qi ${k}"></i></button>`}
       <div class="rt"><div class="rl">${T_LABEL[k]}</div><div class="rx">${lvText(t, t[k])}</div></div></div>`;
   }
   function traitHTML(t) {
     const st = S.t[t.name];
-    const full = st.m && st.s && st.e, lit = st.m || st.s || st.e;
+    const full = st.m && st.s, lit = st.m || st.s;
     const hs = t.heroes.map(id => { const h = heroById[id]; return `<img class="c${h.cost}" src="${h.icon}" alt="" title="${esc(h.name)}" loading="lazy">`; }).join('');
     return `<div class="tcard${full ? ' full' : ''}" data-t="${esc(t.name)}">
       <div class="th"><div class="ticon${lit ? ' lit' : ''}"><i style="--m:url('${t.icon}')"></i></div>
         <div class="tinfo"><div class="tname">${esc(t.name)}</div><div class="ths">${hs}</div></div>
-        <div class="tq">${['m', 's', 'e'].map(k => `<button class="q ${k}${st[k] ? ' on' : ''}" data-q="${k}"><i class="qi ${k}"></i></button>`).join('')}</div></div>
+        <div class="tq">${['m', 's'].map(k => `<button class="q ${k}${st[k] ? ' on' : ''}" data-q="${k}"><i class="qi ${k}"></i></button>`).join('')}</div></div>
       ${tRow(t, 'm')}${tRow(t, 's')}${tRow(t, 'e')}</div>`;
   }
   // 收合記憶類型: hide the three quest rows, keep just ♪ ★ 🔄 next to each trait name (remembered per browser)
@@ -213,42 +212,36 @@
   // hero: next state after clicking quest k (delta for 安可)
   function heroNext(h, k, delta) {
     const st = { ...S.h[h.id] };
-    if (k === 'e') {
-      st.e = Math.max(0, Math.min(need(h), st.e + delta));
-      // a finished 安可 means the hero also played 4 fights and placed top 4
-      if (st.e >= need(h)) { st.m = 1; st.s = 1; }
-      return st;
-    }
     st[k] = st[k] ? 0 : 1;
     if (st[k]) { if (k === 's') st.m = 1; }        // 主要演出 also needs the 4 fights of 開場
     else if (k === 'm') st.s = 0;                  // un-tick 開場 → 主要演出 can't stand alone
-    // un-ticking never re-ticks anything, so 取消完成 also works on a card whose 安可 is full
     return st;
   }
-  // 安可: the popup shows the count; the mouse wheel changes it while the popup is open
-  let enc = null;
+  // 安可 count editor: opened from the 🔄 number at the top; type a number, or − / ＋, or the mouse wheel
+  let enc = null;   // { key: 'he' | 'te', v }
+  const ENC_TITLE = { he: '英雄', te: '特性' };
   function encHTML() {
-    const { h, v } = enc, cur = Math.min(S.h[h.id].e, need(h));
-    const changed = v !== cur;
-    const chk = ['m', 's'].filter(q => { const nx = heroNext(h, 'e', v - S.h[h.id].e); return nx[q] !== S.h[h.id][q]; })
-      .map(q => `<div class="cf-sub"><i class="qi ${q}"></i>${H_LABEL[q]}：${mark(1)}</div>`).join('');
-    return `<div class="cf-enc"><i class="qi e"></i>安可：<span class="cf-num"><button class="cf-step" data-step="-1">−</button><span class="cf-v"><b class="num${changed ? ' chg' : ''}">${v}</b>/${need(h)}</span><button class="cf-step" data-step="1">＋</button></span></div>${chk}`;
+    return `<div class="cf-enc"><i class="qi e"></i>安可：<span class="cf-num"><button class="cf-step" data-step="-1">−</button><input class="cf-in${enc.v !== S[enc.key] ? ' chg' : ''}" type="number" min="0" inputmode="numeric" value="${enc.v}"><button class="cf-step" data-step="1">＋</button></span><span class="cf-unit">次</span></div>`;
+  }
+  function setEnc(v) {
+    enc.v = v;
+    const inp = $('#cfDetail .cf-in');
+    if (+inp.value !== v) inp.value = v;
+    inp.classList.toggle('chg', v !== S[enc.key]);
   }
   function stepEnc(d) {
     if (!enc) return;
-    const old = enc.v;
-    enc.v = Math.max(0, Math.min(need(enc.h), enc.v + d));
-    if (enc.v === old) return;
-    $('#cfDetail').innerHTML = encHTML();
-    sfx.tick();
-    rollFrom($('#cfDetail .cf-num .num'), old);
+    const v = Math.max(0, enc.v + d);
+    if (v === enc.v) return;
+    setEnc(v); sfx.tick();
   }
-  function askEncore(anchor, h, delta) {
-    const cur = Math.min(S.h[h.id].e, need(h));
-    enc = { h, v: Math.max(0, Math.min(need(h), cur + delta)) };
-    ask(anchor, `<span class="c${h.cost}">${esc(h.name)}</span>`, encHTML(), () => {
-      S.h[h.id] = heroNext(h, 'e', enc.v - S.h[h.id].e); save(); refreshCard(h.id);
-    });
+  function askCount(anchor, key) {
+    enc = { key, v: S[key] };
+    ask(anchor, ENC_TITLE[key], encHTML(), () => { S[key] = enc.v; save(); renderSum(); });
+    const inp = $('#cfDetail .cf-in');
+    inp.addEventListener('input', () => { const v = parseInt(inp.value, 10); setEnc(Number.isFinite(v) && v > 0 ? v : 0); });
+    inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') closeAsk(true); });
+    inp.focus(); inp.select();
   }
   modal.addEventListener('wheel', ev => {
     if (!enc) return;
@@ -258,12 +251,10 @@
   modal.addEventListener('click', ev => { const b = ev.target.closest('.cf-step'); if (b) stepEnc(+b.dataset.step); });
 
   function askHero(anchor, h, k, delta) {
-    if (k === 'e') { askEncore(anchor, h, delta); return; }
     const cur = S.h[h.id], nx = heroNext(h, k, delta);
     if (JSON.stringify(cur) === JSON.stringify(nx)) return;
     const lines = [];
     for (const q of ['m', 's']) if (cur[q] !== nx[q]) lines.push(`<i class="qi ${q}"></i>${H_LABEL[q]}：${mark(nx[q])}`);
-    if (cur.e !== nx.e) lines.push(`<i class="qi e"></i>安可：${Math.min(cur.e, need(h))}/${need(h)} → <b>${nx.e}/${need(h)}</b>`);
     ask(anchor, `<span class="c${h.cost}">${esc(h.name)}</span>`, lines.map(x => `<div>${x}</div>`).join(''),
       () => { S.h[h.id] = nx; save(); refreshCard(h.id); });
   }
@@ -272,6 +263,8 @@
   document.addEventListener('click', ev => {
     const t = ev.target;
     if (t.closest('#confirm')) return;
+    const ed = t.closest('.enc-edit');
+    if (ed) { askCount(ed, ed.dataset.k); return; }
     const tab = t.closest('nav button');
     if (tab) {
       document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b === tab));
@@ -294,15 +287,9 @@
     const q = t.closest('.card .q');
     if (!q) return;
     const h = heroById[q.closest('.card').dataset.id];
-    askHero(q, h, q.dataset.q, ev.shiftKey ? 3 : 1);
+    askHero(q, h, q.dataset.q, 1);
   });
 
-  document.addEventListener('contextmenu', ev => {
-    const q = ev.target.closest('.card .q.e');
-    if (!q) return;
-    ev.preventDefault();
-    askHero(q, heroById[q.closest('.card').dataset.id], 'e', -1);
-  });
 
   // ── nav bar: never wraps; when it's too narrow it scrolls sideways with ‹ › arrows (same as 1v1eow.lol / .tft) ──
   function navArrows() {
