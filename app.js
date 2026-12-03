@@ -163,11 +163,11 @@
         <div class="tq">${['m', 's', 'e'].map(k => `<button class="q ${k}${st[k] ? ' on' : ''}" data-q="${k}"><i class="qi ${k}"></i></button>`).join('')}</div></div>
       ${tRow(t, 'm')}${tRow(t, 's')}${tRow(t, 'e')}</div>`;
   }
-  // 收合細項: hide the three quest rows, keep just ♪ ★ 🔄 next to each trait name (remembered per browser)
+  // 收合記憶類型: hide the three quest rows, keep just ♪ ★ 🔄 next to each trait name (remembered per browser)
   const FOLD = 'ovo-tft-quest-fold';
   function setFold(on) {
     $('#traits').classList.toggle('folded', on);
-    $('#foldBtn span').textContent = on ? '展開細項' : '收合細項';
+    $('#foldBtn span').textContent = on ? '展開記憶類型' : '收合記憶類型';
     localStorage.setItem(FOLD, on ? '1' : '0');
   }
   setFold(localStorage.getItem(FOLD) === '1');

@@ -208,7 +208,7 @@ main { max-width: 1400px; margin: 0 auto; padding: 14px 18px 40px; }
 .trow .rl { font-size: 12px; color: var(--ink-dim); font-weight: 600; }
 .trow.on .rl { color: var(--blue); }
 .trow .rx { font-size: 13px; line-height: 1.45; }
-/* 收合細項 toggle (top of 特性) + folded cards: quest rows hidden, ♪ ★ 🔄 buttons beside the name instead */
+/* 收合記憶類型 toggle (top of 特性) + folded cards: quest rows hidden, ♪ ★ 🔄 buttons beside the name instead */
 #traits .toolbar { margin: 2px 0 10px; }
 .fold { display: inline-flex; align-items: center; gap: 4px; background: var(--card); border: 2px solid var(--blue-bd);
   border-radius: 999px; padding: 3px 14px 3px 8px; color: var(--blue); font-size: 13px; font-weight: 600; }
@@ -217,9 +217,21 @@ main { max-width: 1400px; margin: 0 auto; padding: 14px 18px 40px; }
 #traits.folded .fold svg { transform: rotate(180deg); }
 .tq { display: none; gap: 6px; margin-left: auto; flex: none; }
 #traits.folded .tq { display: flex; }
-#traits.folded .trow { display: none; }
+#traits.folded .trow, #traits.folded .ths { display: none; }  /* folded: no quest rows, no hero icons */
 #traits.folded .th { margin-bottom: 0; }
-#traits.folded .tinfo { flex: 1; }
+#traits.folded .tinfo { flex: 1; min-width: 0; }
+/* folded = 4 per row: icon + name, the three ♪ ★ 🔄 buttons (same size as expanded) right-aligned beside the name.
+   Chinese names never split (keep-all); only English names wrap at the space when tight. */
+#traits.folded .tgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+#traits.folded .tcard { padding: 8px 10px; justify-content: center; }
+#traits.folded .th { gap: 8px; }
+#traits.folded .ticon { width: 40px; height: 40px; padding: 6px; border-width: 3px; }
+#traits.folded .tname { font-size: 15px; line-height: 1.2; word-break: keep-all; }
+#traits.folded .tq { gap: 5px; }
+#traits.folded .tq .q { height: 34px; }
+@media (max-width: 1110px) { #traits.folded .tgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 850px)  { #traits.folded .tgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 580px)  { #traits.folded .tgrid { grid-template-columns: 1fr; } }
 .lvl { font-weight: 700; padding: 0 3px; border-radius: 3px; }
 .lvl.g { color: #9a6c00; background: #fbecc4; }
 .lvl.s { color: #56627a; background: #e4e9f1; }
