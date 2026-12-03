@@ -208,6 +208,18 @@ main { max-width: 1400px; margin: 0 auto; padding: 14px 18px 40px; }
 .trow .rl { font-size: 12px; color: var(--ink-dim); font-weight: 600; }
 .trow.on .rl { color: var(--blue); }
 .trow .rx { font-size: 13px; line-height: 1.45; }
+/* 收合細項 toggle (top of 特性) + folded cards: quest rows hidden, ♪ ★ 🔄 buttons beside the name instead */
+#traits .toolbar { margin: 2px 0 10px; }
+.fold { display: inline-flex; align-items: center; gap: 4px; background: var(--card); border: 2px solid var(--blue-bd);
+  border-radius: 999px; padding: 3px 14px 3px 8px; color: var(--blue); font-size: 13px; font-weight: 600; }
+.fold:hover { background: var(--blue-soft); }
+.fold svg { width: 18px; height: 18px; fill: currentColor; transition: transform .2s; }
+#traits.folded .fold svg { transform: rotate(180deg); }
+.tq { display: none; gap: 6px; margin-left: auto; flex: none; }
+#traits.folded .tq { display: flex; }
+#traits.folded .trow { display: none; }
+#traits.folded .th { margin-bottom: 0; }
+#traits.folded .tinfo { flex: 1; }
 .lvl { font-weight: 700; padding: 0 3px; border-radius: 3px; }
 .lvl.g { color: #9a6c00; background: #fbecc4; }
 .lvl.s { color: #56627a; background: #e4e9f1; }

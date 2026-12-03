@@ -159,9 +159,18 @@
     const hs = t.heroes.map(id => { const h = heroById[id]; return `<img class="c${h.cost}" src="${h.icon}" alt="" title="${esc(h.name)}" loading="lazy">`; }).join('');
     return `<div class="tcard${full ? ' full' : ''}" data-t="${esc(t.name)}">
       <div class="th"><div class="ticon${lit ? ' lit' : ''}"><i style="--m:url('${t.icon}')"></i></div>
-        <div class="tinfo"><div class="tname">${esc(t.name)}</div><div class="ths">${hs}</div></div></div>
+        <div class="tinfo"><div class="tname">${esc(t.name)}</div><div class="ths">${hs}</div></div>
+        <div class="tq">${['m', 's', 'e'].map(k => `<button class="q ${k}${st[k] ? ' on' : ''}" data-q="${k}"><i class="qi ${k}"></i></button>`).join('')}</div></div>
       ${tRow(t, 'm')}${tRow(t, 's')}${tRow(t, 'e')}</div>`;
   }
+  // 收合細項: hide the three quest rows, keep just ♪ ★ 🔄 next to each trait name (remembered per browser)
+  const FOLD = 'ovo-tft-quest-fold';
+  function setFold(on) {
+    $('#traits').classList.toggle('folded', on);
+    $('#foldBtn span').textContent = on ? '展開細項' : '收合細項';
+    localStorage.setItem(FOLD, on ? '1' : '0');
+  }
+  setFold(localStorage.getItem(FOLD) === '1');
   function renderTraits() {
     $('#traitList').innerHTML = D.traits.map(traitHTML).join('');
     renderSum();
@@ -277,6 +286,7 @@
         () => { S.t[name][k] = nx; save(); refreshTrait(name); });
       return;
     }
+    if (t.closest('#foldBtn')) { setFold(!$('#traits').classList.contains('folded')); return; }
     if (t.closest('[data-clear-trait]')) { traitSel = null; render(); return; }
     const tr = t.closest('.tr');
     if (tr) { traitSel = traitSel === tr.dataset.trait ? null : tr.dataset.trait; render(); return; }
