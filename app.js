@@ -35,6 +35,18 @@
   if (S.he == null) S.he = D.heroes.filter(eDone).length;
   if (S.te == null) S.te = D.traits.filter(t => S.t[t.name].e).length;
   let traitSel = null;
+  // 隱藏已完成: one switch per tab, remembered per browser. "完成" = ♪ and ★ both ticked (the rainbow cards).
+  const HIDE = 'ovo-tft-quest-hide';
+  let hide = { h: false, t: false };
+  try { hide = { ...hide, ...JSON.parse(localStorage.getItem(HIDE)) }; } catch (e) {}
+  const heroDone = h => S.h[h.id].m && S.h[h.id].s;
+  const traitDone = t => S.t[t.name].m && S.t[t.name].s;
+  function setHide(k, on) {
+    hide[k] = on;
+    localStorage.setItem(HIDE, JSON.stringify(hide));
+    const sw = $(k === 'h' ? '#hideH' : '#hideT');
+    sw.classList.toggle('on', on); sw.setAttribute('aria-checked', on);
+  }
 
   // ── heroes ──
   const traitIcon = t => D.traitIcons[t] ? `<i class="ti" style="--m:url('${D.traitIcons[t]}')"></i>` : '';
@@ -92,12 +104,12 @@
     const tiers = [...new Set(D.heroes.map(h => h.cost))];
     let html = '';
     for (const c of tiers) {
-      const vis = D.heroes.filter(h => h.cost === c).filter(h => !traitSel || h.traits.includes(traitSel));
+      const vis = D.heroes.filter(h => h.cost === c).filter(h => !traitSel || h.traits.includes(traitSel)).filter(h => !hide.h || !heroDone(h));
       if (!vis.length) continue;
       html += `<section class="tier c${c}"><div class="tier-h"><div class="tl"><span class="dot"></span><h2>${COST_NAME[c]}</h2></div>${rulesHTML(c)}</div>
         <div class="grid">${vis.map(cardHTML).join('')}</div></section>`;
     }
-    $('#tiers').innerHTML = html || '<div class="nomatch">沒有符合的英雄</div>';
+    $('#tiers').innerHTML = html || `<div class="nomatch">${hide.h ? '全部都完成了！' : '沒有符合的英雄'}</div>`;
     renderSum();
   }
 
@@ -123,6 +135,7 @@
 
   // only the touched card + counters re-render, so the page does not jump while ticking
   function refreshCard(id) {
+    if (hide.h) return render();   // a card that just got finished has to leave the list
     const h = heroById[id];
     const el = document.querySelector(`.card[data-id="${id}"]`);
     if (!el) return renderSum();
@@ -171,10 +184,12 @@
   }
   setFold(localStorage.getItem(FOLD) === '1');
   function renderTraits() {
-    $('#traitList').innerHTML = D.traits.map(traitHTML).join('');
+    const vis = D.traits.filter(t => !hide.t || !traitDone(t));
+    $('#traitList').innerHTML = vis.length ? vis.map(traitHTML).join('') : '<div class="nomatch">全部都完成了！</div>';
     renderSum();
   }
   function refreshTrait(name) {
+    if (hide.t) return renderTraits();
     const el = [...document.querySelectorAll('.tcard[data-t]')].find(x => x.dataset.t === name);
     if (el) el.outerHTML = traitHTML(D.traits.find(x => x.name === name));
     renderSum();
@@ -279,6 +294,8 @@
         () => { S.t[name][k] = nx; save(); refreshTrait(name); });
       return;
     }
+    const sw = t.closest('.sw');
+    if (sw) { const k = sw.id === 'hideH' ? 'h' : 't'; setHide(k, !hide[k]); k === 'h' ? render() : renderTraits(); return; }
     if (t.closest('#foldBtn')) { setFold(!$('#traits').classList.contains('folded')); return; }
     if (t.closest('[data-clear-trait]')) { traitSel = null; render(); return; }
     const tr = t.closest('.tr');
@@ -381,6 +398,7 @@
   });
   document.addEventListener('pointerup', () => { if (pressed) { sfx.up(); pressed = null; } });
 
+  setHide('h', hide.h); setHide('t', hide.t);
   render();
   renderTraits();
 })();

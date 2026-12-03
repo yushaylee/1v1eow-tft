@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="favicon.png?v=2">
-  <link rel="stylesheet" href="style.css?v=37">
+  <link rel="stylesheet" href="style.css?v=38">
 </head>
 <body>
   <header>
@@ -29,12 +29,12 @@
   </header>
 
   <main id="heroes">
-    <div class="toolbar"><div class="chips" id="traitFilter"></div></div>
+    <div class="toolbar"><button class="sw" id="hideH" role="switch" aria-checked="false"><span class="track"><span class="knob"></span></span>隱藏已完成</button><div class="chips" id="traitFilter"></div></div>
     <div id="tiers"></div>
   </main>
 
   <main id="traits" class="hidden">
-    <div class="toolbar"><button class="fold" id="foldBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.41 15.41 12 10.83l4.59 4.58L18 14l-6-6-6 6z"/></svg><span>收合記憶類型</span></button></div>
+    <div class="toolbar"><button class="fold" id="foldBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.41 15.41 12 10.83l4.59 4.58L18 14l-6-6-6 6z"/></svg><span>收合記憶類型</span></button><button class="sw" id="hideT" role="switch" aria-checked="false"><span class="track"><span class="knob"></span></span>隱藏已完成</button></div>
     <div class="tgrid" id="traitList"></div>
   </main>
 
@@ -52,7 +52,7 @@
     </div>
   </div>
 
-  <script src="data.js?v=37"></script>
-  <script src="app.js?v=37"></script>
+  <script src="data.js?v=38"></script>
+  <script src="app.js?v=38"></script>
 </body>
 </html>
