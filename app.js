@@ -1,0 +1,384 @@
+(() => {
+  const D = window.QUEST_DATA;
+  const KEY = 'ovo-tft-quest-v1';
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const COST_NAME = { 1: '1 費', 2: '2 費', 3: '3 費', 4: '4 費', 5: '5 費', 7: '7 費' };
+  const heroById = Object.fromEntries(D.heroes.map(h => [h.id, h]));
+
+  // ── state: {h: {id: {m, s, e (count)}}, t: {name: {m, s, e}}} ──
+  function initialState() {
+    const h = {};
+    for (const x of D.heroes) h[x.id] = { m: 0, s: 0, e: 0 };
+    D.initial.m.forEach(id => h[id].m = 1);
+    D.initial.s.forEach(id => h[id].s = 1);
+    D.initial.e.forEach(id => h[id].e = D.encore[heroById[id].cost]);
+    return { h, t: {} };
+  }
+  let S;
+  try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
+  if (!S || !S.h) S = initialState();
+  for (const x of D.heroes) if (!S.h[x.id]) S.h[x.id] = { m: 0, s: 0, e: 0 };
+  if (!S.t) S.t = {};
+  for (const t of D.traits) if (!S.t[t.name]) S.t[t.name] = { m: t.init.m, s: t.init.s, e: t.init.e };
+  const save = () => localStorage.setItem(KEY, JSON.stringify(S));
+
+  const need = h => D.encore[h.cost];
+  const eDone = h => S.h[h.id].e >= need(h);
+  let traitSel = null;
+
+  // ── heroes ──
+  const traitIcon = t => D.traitIcons[t] ? `<i class="ti" style="--m:url('${D.traitIcons[t]}')"></i>` : '';
+  const qBtn = (h, k) => {
+    const st = S.h[h.id];
+    if (k === 'e') {
+      const n = Math.min(st.e, need(h)), on = st.e >= need(h);
+      return `<button class="q e${on ? ' on' : n ? ' part' : ''}" data-q="e"><i class="qi e"></i><span class="cnt"><i class="num">${n}</i>/${need(h)}</span></button>`;
+    }
+    return `<button class="q ${k}${st[k] ? ' on' : ''}" data-q="${k}"><i class="qi ${k}"></i></button>`;
+  };
+
+  function cardHTML(h) {
+    const st = S.h[h.id];
+    const full = st.m && st.s && eDone(h), none = !st.m && !st.s && !st.e;
+    const lk = h.unlock ? '<span class="lk"></span>' : '';
+    const lv = h.unlock && h.unlock.level ? `<span class="lv">Lv${h.unlock.level}</span>` : '';
+    const trs = h.traits.map(t => `<button class="tr${t === traitSel ? ' on' : ''}" data-trait="${esc(t)}"><i style="--m:url('${D.traitIcons[t] || ''}')"></i><span>${esc(t)}</span></button>`).join('');
+    return `<div class="card c${h.cost}${full ? ' full' : ''}${none ? ' none' : ''}" data-id="${h.id}">
+      <div class="pf" data-tipable>${lk}<img src="${h.icon}" alt="" loading="lazy"></div>
+      <div class="info"><div class="nm" data-tipable>${esc(h.name)}${lv}</div><div class="trs">${trs}</div></div>
+      <div class="qs">${qBtn(h, 'm')}${qBtn(h, 's')}${qBtn(h, 'e')}</div>
+    </div>`;
+  }
+
+  function counts(list) {
+    let m = 0, s = 0, e = 0;
+    for (const h of list) { const st = S.h[h.id]; m += st.m ? 1 : 0; s += st.s ? 1 : 0; e += eDone(h) ? 1 : 0; }
+    return { m, s, e, n: list.length };
+  }
+  // number slots are built once; later changes roll in (up when it grows, down when it shrinks)
+  const statHTML = p => ['m', 's', 'e'].map(k => `<span><i class="qi ${k}"></i><em><b class="num" id="${p}-${k}"></b><small class="dn">/<i class="den ${p}-n"></i></small></em></span>`).join('');
+  // a freshly rendered number rolls in from the value it had before the re-render
+  function rollFrom(el, old) {
+    if (!el) return;
+    const v = el.textContent;
+    el.dataset.v = old;
+    setNum(el, v);
+  }
+  function setNum(el, v) {
+    if (!el) return;
+    v = String(v);
+    const old = el.dataset.v;
+    if (old === v) return;
+    el.dataset.v = v;
+    if (old === undefined) { el.textContent = v; return; }
+    const up = Number(v) > Number(old);
+    el.innerHTML = `<span class="roll ${up ? 'up' : 'down'}"><span class="rs"><span>${up ? old : v}</span><span>${up ? v : old}</span></span></span>`;
+    clearTimeout(el._t);
+    el._t = setTimeout(() => { el.textContent = el.dataset.v; }, 420);
+  }
+  const rulesHTML = c => `<div class="rules">
+      <div class="rule"><i class="qi m"></i><div><b>開場</b><p>在4場戰鬥中或最終盤面上使用此英雄。</p></div></div>
+      <div class="rule"><i class="qi s"></i><div><b>主要演出</b><p>此英雄部署於最終盤面或上場參與4場戰鬥，且取得前4名。</p></div></div>
+      <div class="rule"><i class="qi e"></i><div><b>安可 <em>${D.encore[c]} 次</em></b><p>此英雄升至2星以上，部署於最終盤面或上場參與4場戰鬥，且取得前4名，共完成${D.encore[c]}次。3星計為完成3次。</p></div></div>
+    </div>`;
+
+  function render() {
+    const tiers = [...new Set(D.heroes.map(h => h.cost))];
+    let html = '';
+    for (const c of tiers) {
+      const vis = D.heroes.filter(h => h.cost === c).filter(h => !traitSel || h.traits.includes(traitSel));
+      if (!vis.length) continue;
+      html += `<section class="tier c${c}"><div class="tier-h"><div class="tl"><span class="dot"></span><h2>${COST_NAME[c]}</h2></div>${rulesHTML(c)}</div>
+        <div class="grid">${vis.map(cardHTML).join('')}</div></section>`;
+    }
+    $('#tiers').innerHTML = html || '<div class="nomatch">沒有符合的英雄</div>';
+    renderSum();
+  }
+
+  function renderSum() {
+    const c = counts(D.heroes), tc = traitCounts();
+    if (!$('#hs-m')) {
+      $('#heroSum').innerHTML = statHTML('hs');
+      $('#traitSum').innerHTML = statHTML('ts');
+      $('#totalSum').innerHTML = ['m', 's', 'e'].map(k => `<span><i class="qi ${k}"></i><b class="num" id="all-${k}"></b></span>`).join('');
+    }
+    for (const k of ['m', 's', 'e']) {
+      setNum($('#hs-' + k), c[k]); setNum($('#ts-' + k), tc[k]); setNum($('#all-' + k), c[k] + tc[k]);
+    }
+    document.querySelectorAll('.hs-n').forEach(el => el.textContent = c.n);
+    document.querySelectorAll('.ts-n').forEach(el => el.textContent = tc.n);
+    const n = c.m + c.s + c.e + tc.m + tc.s + tc.e;
+    setNum($('#totalN'), n);
+    $('#totalD').textContent = D.total;
+    navArrows();
+    $('#traitFilter').innerHTML = traitSel
+      ? `<button class="on" data-clear-trait>${traitIcon(traitSel)}${esc(traitSel)}<span class="x">✕</span></button>` : '';
+  }
+
+  // only the touched card + counters re-render, so the page does not jump while ticking
+  function refreshCard(id) {
+    const h = heroById[id];
+    const el = document.querySelector(`.card[data-id="${id}"]`);
+    if (!el) return renderSum();
+    const old = el.querySelector('.cnt .num').textContent;
+    el.outerHTML = cardHTML(h);
+    rollFrom(document.querySelector(`.card[data-id="${id}"] .cnt .num`), old);
+    renderSum();
+  }
+
+  // ── traits ──
+  function traitCounts() {
+    let m = 0, s = 0, e = 0;
+    for (const t of D.traits) { const st = S.t[t.name]; m += st.m; s += st.s; e += st.e; }
+    return { m, s, e, n: D.traits.length + D.traitsPending };
+  }
+  // bp counts only make sense when the gold tier is reachable with the trait's own heroes (K/DA counts stars)
+  const bpOK = t => t.bp.gold && t.bp.gold <= t.heroes.length;
+  function lvText(t, text) {
+    return esc(text).replace(/(金|銀)級/g, (w, c) => {
+      const n = bpOK(t) ? t.bp[c === '金' ? 'gold' : 'silver'] : null;
+      return `<b class="lvl ${c === '金' ? 'g' : 's'}">${w}${n ? ` ${n} 隻` : ''}</b>`;
+    });
+  }
+  const T_LABEL = { m: '開場', s: '主要演出', e: '要不要來首安可曲' };
+  function tRow(t, k) {
+    const on = S.t[t.name][k];
+    return `<div class="trow${on ? ' on' : ''}">
+      <button class="q ${k}${on ? ' on' : ''}" data-q="${k}"><i class="qi ${k}"></i></button>
+      <div class="rt"><div class="rl">${T_LABEL[k]}</div><div class="rx">${lvText(t, t[k])}</div></div></div>`;
+  }
+  function traitHTML(t) {
+    const st = S.t[t.name];
+    const full = st.m && st.s && st.e, lit = st.m || st.s || st.e;
+    const hs = t.heroes.map(id => { const h = heroById[id]; return `<img class="c${h.cost}" src="${h.icon}" alt="" title="${esc(h.name)}" loading="lazy">`; }).join('');
+    return `<div class="tcard${full ? ' full' : ''}" data-t="${esc(t.name)}">
+      <div class="th"><div class="ticon${lit ? ' lit' : ''}"><i style="--m:url('${t.icon}')"></i></div>
+        <div class="tinfo"><div class="tname">${esc(t.name)}</div><div class="ths">${hs}</div></div></div>
+      ${tRow(t, 'm')}${tRow(t, 's')}${tRow(t, 'e')}</div>`;
+  }
+  function renderTraits() {
+    $('#traitList').innerHTML = D.traits.map(traitHTML).join('');
+    renderSum();
+  }
+  function refreshTrait(name) {
+    const el = [...document.querySelectorAll('.tcard[data-t]')].find(x => x.dataset.t === name);
+    if (el) el.outerHTML = traitHTML(D.traits.find(x => x.name === name));
+    renderSum();
+  }
+
+  // ── save confirmation: every change waits for 存檔 ──
+  const modal = $('#confirm');
+  let pending = null;
+  function ask(anchor, title, detail, apply) {
+    pending = apply;
+    if (!detail.includes('cf-enc')) enc = null;
+    hideTip();
+    $('#cfTitle').innerHTML = title;
+    $('#cfDetail').innerHTML = detail;
+    modal.classList.remove('hidden');
+    // sit right under the clicked button (above it when there is no room), centred on it
+    const box = modal.querySelector('.box'), r = anchor.getBoundingClientRect(), b = box.getBoundingClientRect();
+    let x = r.left + r.width / 2 - b.width / 2, y = r.bottom + 8;
+    if (y + b.height > innerHeight - 8) y = r.top - b.height - 8;
+    x = Math.max(8, Math.min(x, innerWidth - b.width - 8));
+    box.style.left = x + 'px'; box.style.top = Math.max(8, y) + 'px';
+  }
+  function closeAsk(ok) {
+    if (ok && pending) pending();
+    pending = null; enc = null;
+    modal.classList.add('hidden');
+  }
+  $('#cfYes').addEventListener('click', () => closeAsk(true));
+  $('#cfNo').addEventListener('click', () => closeAsk(false));
+  modal.addEventListener('click', ev => { if (ev.target === modal) closeAsk(false); });
+
+  const H_LABEL = { m: '開場', s: '主要演出', e: '安可' };
+  const mark = on => on ? '<span class="cf-on">完成</span>' : '<span class="cf-off">取消完成</span>';
+
+  // hero: next state after clicking quest k (delta for 安可)
+  function heroNext(h, k, delta) {
+    const st = { ...S.h[h.id] };
+    if (k === 'e') {
+      st.e = Math.max(0, Math.min(need(h), st.e + delta));
+      // a finished 安可 means the hero also played 4 fights and placed top 4
+      if (st.e >= need(h)) { st.m = 1; st.s = 1; }
+      return st;
+    }
+    st[k] = st[k] ? 0 : 1;
+    if (st[k]) { if (k === 's') st.m = 1; }        // 主要演出 also needs the 4 fights of 開場
+    else if (k === 'm') st.s = 0;                  // un-tick 開場 → 主要演出 can't stand alone
+    // un-ticking never re-ticks anything, so 取消完成 also works on a card whose 安可 is full
+    return st;
+  }
+  // 安可: the popup shows the count; the mouse wheel changes it while the popup is open
+  let enc = null;
+  function encHTML() {
+    const { h, v } = enc, cur = Math.min(S.h[h.id].e, need(h));
+    const changed = v !== cur;
+    const chk = ['m', 's'].filter(q => { const nx = heroNext(h, 'e', v - S.h[h.id].e); return nx[q] !== S.h[h.id][q]; })
+      .map(q => `<div class="cf-sub"><i class="qi ${q}"></i>${H_LABEL[q]}：${mark(1)}</div>`).join('');
+    return `<div class="cf-enc"><i class="qi e"></i>安可：<span class="cf-num"><button class="cf-step" data-step="-1">−</button><span class="cf-v"><b class="num${changed ? ' chg' : ''}">${v}</b>/${need(h)}</span><button class="cf-step" data-step="1">＋</button></span></div>${chk}`;
+  }
+  function stepEnc(d) {
+    if (!enc) return;
+    const old = enc.v;
+    enc.v = Math.max(0, Math.min(need(enc.h), enc.v + d));
+    if (enc.v === old) return;
+    $('#cfDetail').innerHTML = encHTML();
+    sfx.tick();
+    rollFrom($('#cfDetail .cf-num .num'), old);
+  }
+  function askEncore(anchor, h, delta) {
+    const cur = Math.min(S.h[h.id].e, need(h));
+    enc = { h, v: Math.max(0, Math.min(need(h), cur + delta)) };
+    ask(anchor, `<span class="c${h.cost}">${esc(h.name)}</span>`, encHTML(), () => {
+      S.h[h.id] = heroNext(h, 'e', enc.v - S.h[h.id].e); save(); refreshCard(h.id);
+    });
+  }
+  modal.addEventListener('wheel', ev => {
+    if (!enc) return;
+    ev.preventDefault();
+    stepEnc(ev.deltaY < 0 ? 1 : -1);
+  }, { passive: false });
+  modal.addEventListener('click', ev => { const b = ev.target.closest('.cf-step'); if (b) stepEnc(+b.dataset.step); });
+
+  function askHero(anchor, h, k, delta) {
+    if (k === 'e') { askEncore(anchor, h, delta); return; }
+    const cur = S.h[h.id], nx = heroNext(h, k, delta);
+    if (JSON.stringify(cur) === JSON.stringify(nx)) return;
+    const lines = [];
+    for (const q of ['m', 's']) if (cur[q] !== nx[q]) lines.push(`<i class="qi ${q}"></i>${H_LABEL[q]}：${mark(nx[q])}`);
+    if (cur.e !== nx.e) lines.push(`<i class="qi e"></i>安可：${Math.min(cur.e, need(h))}/${need(h)} → <b>${nx.e}/${need(h)}</b>`);
+    ask(anchor, `<span class="c${h.cost}">${esc(h.name)}</span>`, lines.map(x => `<div>${x}</div>`).join(''),
+      () => { S.h[h.id] = nx; save(); refreshCard(h.id); });
+  }
+
+  // ── interactions ──
+  document.addEventListener('click', ev => {
+    const t = ev.target;
+    if (t.closest('#confirm')) return;
+    const tab = t.closest('nav button');
+    if (tab) {
+      document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b === tab));
+      $('#heroes').classList.toggle('hidden', tab.dataset.tab !== 'heroes');
+      $('#traits').classList.toggle('hidden', tab.dataset.tab !== 'traits');
+      return;
+    }
+    const tq = t.closest('.tcard .q');
+    if (tq) {
+      const name = tq.closest('.tcard').dataset.t, k = tq.dataset.q, nx = S.t[name][k] ? 0 : 1;
+      ask(tq, esc(name), `<div><i class="qi ${k}"></i>${T_LABEL[k]}：${mark(nx)}</div>`,
+        () => { S.t[name][k] = nx; save(); refreshTrait(name); });
+      return;
+    }
+    if (t.closest('[data-clear-trait]')) { traitSel = null; render(); return; }
+    const tr = t.closest('.tr');
+    if (tr) { traitSel = traitSel === tr.dataset.trait ? null : tr.dataset.trait; render(); return; }
+
+    const q = t.closest('.card .q');
+    if (!q) return;
+    const h = heroById[q.closest('.card').dataset.id];
+    askHero(q, h, q.dataset.q, ev.shiftKey ? 3 : 1);
+  });
+
+  document.addEventListener('contextmenu', ev => {
+    const q = ev.target.closest('.card .q.e');
+    if (!q) return;
+    ev.preventDefault();
+    askHero(q, heroById[q.closest('.card').dataset.id], 'e', -1);
+  });
+
+  // ── nav bar: never wraps; when it's too narrow it scrolls sideways with ‹ › arrows (same as 1v1eow.lol / .tft) ──
+  function navArrows() {
+    const nv = $('#navScroll'), over = nv.scrollWidth > nv.clientWidth + 1;
+    $('#navL').classList.toggle('visible', over && nv.scrollLeft > 2);
+    $('#navR').classList.toggle('visible', over && nv.scrollLeft + nv.clientWidth < nv.scrollWidth - 2);
+  }
+  $('#navL').addEventListener('click', () => $('#navScroll').scrollBy({ left: -120, behavior: 'smooth' }));
+  $('#navR').addEventListener('click', () => $('#navScroll').scrollBy({ left: 120, behavior: 'smooth' }));
+  $('#navScroll').addEventListener('scroll', navArrows, { passive: true });
+  // a normal mouse wheel over the bar scrolls it sideways
+  $('#navScroll').addEventListener('wheel', ev => {
+    const nv = ev.currentTarget;
+    if (nv.scrollWidth <= nv.clientWidth + 1 || Math.abs(ev.deltaX) > Math.abs(ev.deltaY)) return;
+    ev.preventDefault(); nv.scrollLeft += ev.deltaY;
+  }, { passive: false });
+  addEventListener('resize', navArrows);
+  if (document.fonts) document.fonts.ready.then(navArrows);
+
+  // ── tooltip: unlock conditions ──
+  var tip = $('#tip');
+  const condHTML = s => esc(s).replace(/\[\[([^\]]+)\]\]/g, (_, u) => `<i class="ti" style="--m:url('${u}')"></i>`);
+  function showTip(el, h) {
+    let html = `<h4 class="c${h.cost}">${esc(h.name)}</h4><div class="lab">Unlock</div>`
+      + h.unlock.text.map(x => `<div class="cond">${condHTML(x)}</div>`).join('');
+    if (h.unlock.level) html += `<div class="lv">需要等級 ${h.unlock.level} 以上</div>`;
+    tip.innerHTML = html;
+    tip.classList.remove('hidden');
+    const r = el.getBoundingClientRect(), tr = tip.getBoundingClientRect();
+    let x = r.right + 10, y = r.top;
+    if (x + tr.width > innerWidth - 8) x = r.left - tr.width - 10;
+    if (y + tr.height > innerHeight - 8) y = innerHeight - tr.height - 8;
+    tip.style.left = Math.max(8, x) + 'px'; tip.style.top = Math.max(8, y) + 'px';
+  }
+  function hideTip() { tip.classList.add('hidden'); }
+  document.addEventListener('mouseover', ev => {
+    const el = ev.target.closest('[data-tipable]');
+    if (!el) return;
+    const card = el.closest('.card'), h = heroById[card.dataset.id];
+    if (h.unlock) showTip(card.querySelector('.pf'), h);
+  });
+  document.addEventListener('mouseout', ev => {
+    const el = ev.target.closest('[data-tipable]');
+    if (el && !el.contains(ev.relatedTarget)) hideTip();
+  });
+  addEventListener('scroll', hideTip, { passive: true });
+
+  // ── key sound: a soft linear-switch (red switch) press + release, synthesised with Web Audio ──
+  let ac = null, noiseBuf = null;
+  function audio() {
+    if (!ac) {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      noiseBuf = ac.createBuffer(1, ac.sampleRate * 0.1, ac.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (ac.state === 'suspended') ac.resume();
+    return ac;
+  }
+  function burst(t, type, freq, q, gain, decay) {
+    const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    src.buffer = noiseBuf; f.type = type; f.frequency.value = freq; f.Q.value = q;
+    g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+    src.connect(f).connect(g).connect(ac.destination); src.start(t); src.stop(t + decay + 0.02);
+  }
+  function thump(t, f0, f1, gain, decay) {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + decay);
+    g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + decay + 0.02);
+  }
+  const sfx = {
+    down() { const t = audio().currentTime;
+      burst(t, 'bandpass', 380, 1.2, 0.55, 0.05);   // bottom-out "thock"
+      thump(t, 170, 95, 0.22, 0.045);
+      burst(t, 'highpass', 3200, 0.7, 0.10, 0.012); // keycap tick
+    },
+    up() { const t = audio().currentTime;
+      burst(t, 'bandpass', 1300, 1.5, 0.16, 0.03);  // lighter upstroke
+    },
+    tick() { const t = audio().currentTime;
+      burst(t, 'bandpass', 2200, 2, 0.12, 0.018);
+    },
+  };
+  let pressed = null;
+  document.addEventListener('pointerdown', ev => {
+    if (ev.button !== 0 && ev.button !== 2) return;
+    pressed = ev.target.closest('button'); if (pressed) sfx.down();
+  });
+  document.addEventListener('pointerup', () => { if (pressed) { sfx.up(); pressed = null; } });
+
+  render();
+  renderTraits();
+})();

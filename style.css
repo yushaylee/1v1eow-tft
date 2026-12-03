@@ -1,0 +1,262 @@
+/* 1v1eow.tft 任務 — colours follow the in-game collection screen:
+   cream grid paper, polaroid-style frames, blue = done / grey = not yet,
+   pastel holographic fill for finished things, dark purple 回憶日誌 bar on top */
+:root {
+  --paper: #efe9df;
+  --paper-line: rgba(120, 100, 70, .07);
+  --card: #fbf9f5;
+  --card-bd: #d9d2c6;
+  --ink: #34313b;
+  --ink-dim: #7b7683;
+  --blue: #4f7fd8;
+  --blue-soft: #dce6fb;
+  --blue-bd: #a9c1f2;
+  --grey-ic: #a29d95;
+  --rule: #d3d9ea;
+  --rule-bd: #c1c8dc;
+  --c1: #56616f; --c2: #22a044; --c3: #2f87e0; --c4: #b545d8; --c5: #e0a61c; --c7: #d65aa8;
+  --rainbow: linear-gradient(135deg, #ff9ad5, #ffe08a 25%, #9ef0c4 50%, #9ccaff 75%, #d3a6ff);
+  --irid: linear-gradient(115deg, #fdeff6 0%, #eaf3ff 28%, #effff0 50%, #fff6e3 72%, #f1eaff 100%);
+  --lock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1h1zm2 0h6V7a3 3 0 0 0-6 0v3z'/%3E%3C/svg%3E");
+  --note: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M10 3h9v4h-7v10.5A3.5 3.5 0 1 1 10 14.3z'/%3E%3C/svg%3E");
+  --star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z'/%3E%3C/svg%3E");
+  --encore: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M19.5 9A8 8 0 0 0 5 7.5M4.5 15A8 8 0 0 0 19 16.5'/%3E%3Cpath d='M5 3v4.5h4.5M19 21v-4.5h-4.5'/%3E%3C/svg%3E");
+}
+
+* { box-sizing: border-box; }
+
+/* scrollbar: copied from 1v1eow.lol / 1v1eow.tft (10px, #38336a pill, 8px radius, 2px gap).
+   Their 2px border is the page colour; here it is transparent + padding-box so the gap shows this page's paper. */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: #38336a; border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
+html, body {
+  margin: 0; padding: 0; color: var(--ink);
+  font-family: 'Segoe UI', 'Noto Sans TC', system-ui, sans-serif; font-size: 14px;
+  background-color: var(--paper);
+  background-image: linear-gradient(var(--paper-line) 1px, transparent 1px), linear-gradient(90deg, var(--paper-line) 1px, transparent 1px);
+  background-size: 26px 26px;
+}
+.hidden { display: none !important; }
+button { font: inherit; color: inherit; cursor: pointer; }
+
+/* quest icons (mask) */
+.qi { display: inline-block; width: 15px; height: 15px; background: currentColor; flex: none;
+  -webkit-mask: var(--q) center / contain no-repeat; mask: var(--q) center / contain no-repeat; }
+.qi.m { --q: var(--note); } .qi.s { --q: var(--star); } .qi.e { --q: var(--encore); }
+
+/* ── header = the 回憶日誌 bar ── */
+header {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; align-items: center; gap: 0; min-height: 66px; padding: 10px 12px 10px 18px;
+  color: #fff; border-bottom: 2px solid #8f7ce0;
+  background:
+    radial-gradient(rgba(255, 255, 255, .10) 1px, transparent 1.4px) 0 0 / 9px 9px,
+    linear-gradient(90deg, #1b1236, #2b1c5c 55%, #22164a);
+}
+header > .logo, .total > * { white-space: nowrap; flex: none; }
+/* never wraps: like 1v1eow.lol / .tft the logo stays put and the rest scrolls sideways (hidden scrollbar, ‹ › arrows) */
+.nav-scroll-wrap { position: relative; flex: 1 1 0; min-width: 0; display: flex; align-items: center; margin-left: 14px; padding: 0 38px; }  /* 14px clear of the logo; 38px gutters = 28px arrow + 10px air, so nothing scrolls under the arrows */
+.nav-scroll { display: flex; align-items: center; gap: 18px; width: 100%; overflow-x: auto; overflow-y: hidden;
+  scroll-behavior: smooth; white-space: nowrap; padding: 4px 0; scrollbar-width: none; }
+.nav-scroll::-webkit-scrollbar { display: none; }
+.nav-scroll > * { flex: 0 0 auto; }
+.nav-arrow { position: absolute; top: 50%; transform: translateY(-50%); z-index: 5; width: 28px; height: 28px; padding: 0;
+  display: none; align-items: center; justify-content: center; border-radius: 50%;
+  background: rgba(184, 168, 255, .7); border: 1.5px solid rgba(235, 228, 255, .7); color: #1b1236;
+  line-height: 0; transition: background .15s; }
+.nav-arrow svg { width: 22px; height: 22px; display: block; fill: currentColor; }  /* SVG chevron: a text ‹ › sits off-centre */
+.nav-arrow.left { left: 0; } .nav-arrow.right { right: 0; }
+.nav-arrow.visible { display: flex; }
+.nav-arrow:hover { background: rgba(214, 202, 255, .95); }
+.logo { margin: 0; display: flex; flex-direction: column; line-height: 1.1; font-family: 'Outfit', 'Segoe UI', sans-serif; font-weight: 500; font-size: 22px; letter-spacing: .5px; color: #cdbdff; }
+.logo span { margin-top: 2px; font-family: 'Segoe UI', 'Noto Sans TC', sans-serif; font-size: 13px; letter-spacing: 2px; color: #a99bd6; }  /* 巡演收藏 always on its own line under the name */
+
+/* tabs = the mint 英雄 / lavender 特性 tabs of the game, with the progress on them */
+nav { display: flex; gap: 8px; }
+/* two lines like the game's tabs: name on top, progress underneath, both centred */
+nav button { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-width: 150px; padding: 6px 18px 7px; border-radius: 12px 12px 10px 10px;
+  border: 2px solid transparent; opacity: .55; transition: opacity .15s; }
+nav button:hover { opacity: .8; }
+nav button.on { opacity: 1; border-color: #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, .3); }
+nav button[data-tab="heroes"] { background: #c2ebdf; color: #2d4943; }
+nav button[data-tab="traits"] { background: #ddc9f3; color: #46345f; }
+nav .tn { font-size: 15px; font-weight: 600; }
+nav .ns { display: inline-flex; gap: 12px; font-size: 13px; }
+nav .ns .dn { font-size: inherit; }
+nav .ns span { display: inline-flex; align-items: center; gap: 4px; }
+nav .ns b { font-weight: 700; }
+nav .tn, nav .ns em { line-height: 1.25; }
+nav .ns em, nav .ns .den { font-style: normal; }
+
+/* rolling numbers: the new value slides in from below (or from above when it goes down) */
+.num { display: inline-block; font-style: normal; }
+.roll { display: inline-block; height: 1lh; overflow: hidden; vertical-align: top; }
+.rs { display: flex; flex-direction: column; }
+.rs > span { display: block; height: 1lh; text-align: center; }
+.roll.up .rs { animation: rollUp .38s cubic-bezier(.2, .8, .3, 1) both; }
+.roll.down .rs { animation: rollDown .38s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes rollUp { from { transform: translateY(0); } to { transform: translateY(-50%); } }
+@keyframes rollDown { from { transform: translateY(-50%); } to { transform: translateY(0); } }
+nav .ns span:last-child .qi { color: var(--blue); }
+
+.total { margin-left: auto; display: flex; align-items: center; gap: 8px; color: #d9d0ff; }
+.tsum { display: inline-flex; gap: 12px; margin-right: 6px; color: #fff; font-weight: 600; }
+.tsum span { display: inline-flex; align-items: center; gap: 5px; }
+.tsum .qi { width: 16px; height: 16px; }
+/* the whole total "81/360" sits in one glowing pill */
+.tpill { display: inline-flex; align-items: center; gap: 3px; padding: 2px 16px; overflow: hidden; border-radius: 999px;
+  background: #3a2a86; border: 2px solid #b8a8ff; box-shadow: inset 0 0 8px rgba(160, 140, 255, .5); }
+#totalN { font-size: 18px; line-height: 24px; color: #fff; text-align: right; min-width: 2ch; }
+.tden { font-size: 13px; line-height: 24px; padding-top: 3px; color: #cfc4ff; font-variant-numeric: tabular-nums; }
+.total i { font-style: normal; }
+main { max-width: 1400px; margin: 0 auto; padding: 14px 18px 40px; }
+
+/* trait filter chip (shows only when a trait is picked) */
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 4px; }
+.toolbar:not(:has(button)) { display: none; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chips button { display: inline-flex; align-items: center; gap: 5px; background: var(--card); border: 2px solid var(--blue-bd);
+  border-radius: 999px; padding: 3px 12px; color: var(--blue); font-size: 13px; font-weight: 600; }
+.chips .x { margin-left: 2px; opacity: .7; }
+
+/* ── tiers ── */
+.tier { margin-top: 18px; }
+.tier-h { display: flex; align-items: stretch; gap: 16px; margin: 0 0 10px; }
+.tier-h .tl { display: flex; align-items: center; gap: 10px; flex: none; min-width: 76px; align-self: center; }
+.tier-h h2 { margin: 0; font-size: 17px; font-weight: 700; }
+.tier-h .dot { width: 12px; height: 12px; border-radius: 3px; background: var(--cc); }
+.tier.c7 .tier-h .dot { background: var(--rainbow); }
+
+/* the three rules, like the game's light blue-grey task cards */
+.rules { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.rule { display: flex; gap: 10px; align-items: center; padding: 8px 12px; border-radius: 4px;
+  background: radial-gradient(rgba(255, 255, 255, .45) 1px, transparent 1.3px) 0 0 / 7px 7px, var(--rule);
+  border: 1px solid var(--rule-bd); box-shadow: 0 1px 0 rgba(0, 0, 0, .06); }
+.rule > .qi { width: 20px; height: 20px; flex: none; color: #4b5167; }
+.rule b { display: block; font-size: 13.5px; color: #353a4d; font-weight: 700; margin-bottom: 1px; }
+.rule b em { font-style: normal; font-size: 12px; color: var(--blue); margin-left: 4px; }
+.rule p { margin: 0; font-size: 12px; line-height: 1.5; color: #4a4f63; }
+@media (max-width: 1000px) {
+  .tier-h { flex-direction: column; gap: 8px; }
+  .tier-h .tl { align-self: flex-start; }
+  .rules { grid-template-columns: 1fr; }
+}
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(286px, 1fr)); gap: 8px; }
+
+/* ── hero card = polaroid frame ── */
+.card { position: relative; display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 5px; min-height: 76px;
+  background: var(--card); border: 2px solid var(--card-bd); box-shadow: 0 1px 2px rgba(80, 60, 30, .08); }
+.card.full { background: var(--irid); border-color: #e3d3f0; box-shadow: 0 0 0 1px rgba(214, 160, 255, .35), 0 2px 8px rgba(150, 110, 220, .18); }
+.c1 { --cc: var(--c1); } .c2 { --cc: var(--c2); } .c3 { --cc: var(--c3); } .c4 { --cc: var(--c4); } .c5 { --cc: var(--c5); } .c7 { --cc: var(--c7); }
+
+.pf { position: relative; flex: none; width: 60px; height: 60px; padding: 3px; border-radius: 3px; background: var(--cc); }
+.card.c7 .pf { background: var(--rainbow); }
+.pf img { display: block; width: 100%; height: 100%; border-radius: 1px; object-fit: cover; background: #ddd7cc; }
+.card.none .pf img { filter: grayscale(1); }
+.lk { position: absolute; top: -7px; right: -7px; width: 21px; height: 21px; border-radius: 50%; z-index: 2; pointer-events: none;
+  background: #1f1f22; border: 2px solid #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .35); }
+.lk::before { content: ''; position: absolute; inset: 3px; background: #fff;
+  -webkit-mask: var(--lock) center / contain no-repeat; mask: var(--lock) center / contain no-repeat; }
+
+.info { flex: 1; min-width: 0; }
+.nm { font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nm .lv { font-size: 11px; font-weight: 600; color: #d24a4a; margin-left: 4px; }
+.trs { display: flex; flex-direction: column; gap: 1px; margin-top: 3px; }
+.tr { display: inline-flex; align-items: center; gap: 4px; width: fit-content; max-width: 100%; padding: 0 4px 0 1px; border-radius: 4px;
+  font-size: 12px; color: var(--ink-dim); background: none; border: none; line-height: 17px; }
+.tr:hover { color: var(--ink); background: rgba(79, 127, 216, .10); }
+.tr.on { color: var(--blue); font-weight: 600; }
+.tr i, i.ti { width: 14px; height: 14px; flex: none; background: currentColor; display: inline-block;
+  -webkit-mask: var(--m) center / contain no-repeat; mask: var(--m) center / contain no-repeat; }
+.tr span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* quest buttons: grey = not yet, blue = done (like the icons under each frame) */
+.qs { display: flex; gap: 4px; flex: none; align-self: center; }
+.q { position: relative; width: 32px; height: 40px; border-radius: 6px; border: 1px solid #ddd6ca; background: #f3efe8;
+  color: var(--grey-ic); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0; }
+.q .qi { width: 17px; height: 17px; }
+.q:hover { border-color: var(--blue-bd); color: #8ea6d8; }
+.q.on { background: var(--blue-soft); border-color: var(--blue-bd); color: var(--blue); }
+.q.e .cnt { font-size: 10px; line-height: 1; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+.q.e.on .cnt { color: var(--blue); font-weight: 600; }
+.q.e.part { color: #86a3dc; }
+
+.nomatch { color: var(--ink-dim); font-size: 13px; padding: 6px 2px; }
+
+/* ── trait cards ── */
+.tgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(430px, 100%), 1fr)); gap: 10px; margin-top: 4px; grid-auto-rows: 1fr; } /* every card as tall as the tallest */
+.tcard { display: flex; flex-direction: column; background: var(--card); border: 2px solid var(--card-bd); border-radius: 5px; padding: 10px 12px 8px; box-shadow: 0 1px 2px rgba(80, 60, 30, .08); }
+.tcard.full { background: var(--irid); border-color: #e3d3f0; }
+.th { display: flex; gap: 12px; align-items: center; margin-bottom: 6px; }
+.ticon { flex: none; width: 56px; height: 56px; border-radius: 2px; padding: 9px; border: 4px solid #4b5262; color: #8a8a8a;
+  background: radial-gradient(rgba(255, 255, 255, .06) 1px, transparent 1.3px) 0 0 / 5px 5px, linear-gradient(#1d1d1f, #111); }
+.ticon.lit { color: #fff; background: radial-gradient(rgba(255, 255, 255, .08) 1px, transparent 1.3px) 0 0 / 5px 5px, linear-gradient(#1e0b55, #3a1690); }
+.ticon i { display: block; width: 100%; height: 100%; background: currentColor;
+  -webkit-mask: var(--m) center / contain no-repeat; mask: var(--m) center / contain no-repeat; }
+.tinfo { min-width: 0; }
+.tname { font-size: 17px; font-weight: 700; }
+.ths { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.ths img { width: 30px; height: 30px; border-radius: 2px; border: 2px solid var(--cc); background: #ddd7cc; object-fit: cover; }
+.ths img.c1 { --cc: var(--c1); } .ths img.c2 { --cc: var(--c2); } .ths img.c3 { --cc: var(--c3); }
+.ths img.c4 { --cc: var(--c4); } .ths img.c5 { --cc: var(--c5); } .ths img.c7 { --cc: var(--c7); }
+.trow { flex: 1; display: flex; align-items: center; gap: 10px; padding: 6px 6px; margin: 0 -6px; border-top: 1px dashed #e2dacd; border-radius: 4px; }
+.trow.on { background: var(--irid); border-top-color: transparent; }
+.trow .q { height: 34px; }
+.trow .rt { flex: 1; min-width: 0; }
+.trow .rl { font-size: 12px; color: var(--ink-dim); font-weight: 600; }
+.trow.on .rl { color: var(--blue); }
+.trow .rx { font-size: 13px; line-height: 1.45; }
+.lvl { font-weight: 700; padding: 0 3px; border-radius: 3px; }
+.lvl.g { color: #9a6c00; background: #fbecc4; }
+.lvl.s { color: #56627a; background: #e4e9f1; }
+
+/* ── tooltip ── */
+.tip { position: fixed; z-index: 50; pointer-events: none; max-width: 280px; padding: 9px 11px; border-radius: 6px; color: var(--ink);
+  background: #fdfcf9; border: 2px solid var(--card-bd); box-shadow: 0 8px 22px rgba(60, 40, 20, .2); font-size: 13px; line-height: 1.55; }
+.tip h4 { margin: 0 0 4px; font-size: 14px; }
+.tip h4.c1 { color: var(--c1); } .tip h4.c2 { color: var(--c2); } .tip h4.c3 { color: var(--c3); }
+.tip h4.c4 { color: var(--c4); } .tip h4.c5 { color: var(--c5); } .tip h4.c7 { color: var(--c7); }
+.tip .lab { font-size: 11px; font-weight: 700; letter-spacing: .5px; color: var(--ink-dim); margin-top: 4px; border-top: 1px solid #e6dfd3; padding-top: 5px; }
+.tip .cond { margin-top: 2px; padding-left: 11px; text-indent: -11px; }
+.tip .cond::before { content: '• '; color: var(--ink-dim); }
+.tip .cond i.ti { margin: 0 2px 0 1px; vertical-align: -2px; color: #555; }
+.tip .lv { color: #d24a4a; font-size: 12px; margin-top: 3px; }
+
+/* ── save confirmation, popping up next to the clicked button ── */
+.modal { position: fixed; inset: 0; z-index: 100; background: transparent; }
+.modal .box { position: fixed; min-width: 220px; max-width: 300px; padding: 12px 16px; border-radius: 6px; color: var(--ink);
+  background: #fdfcf9; border: 2px solid var(--card-bd); box-shadow: 0 12px 30px rgba(60, 40, 20, .25); }
+.cf-q { font-size: 12px; color: var(--ink-dim); }
+.cf-title { font-size: 16px; font-weight: 700; margin: 2px 0 6px; }
+.cf-title .c1 { color: var(--c1); } .cf-title .c2 { color: var(--c2); } .cf-title .c3 { color: var(--c3); }
+.cf-title .c4 { color: var(--c4); } .cf-title .c5 { color: var(--c5); } .cf-title .c7 { color: var(--c7); }
+.cf-detail > div { display: flex; align-items: center; gap: 6px; font-size: 14px; padding: 2px 0; }
+.cf-detail .qi { color: var(--blue); }
+.cf-on { color: var(--blue); font-weight: 700; } .cf-off { color: #d0567a; font-weight: 700; }
+.cf-detail .cf-on, .cf-detail .cf-off { margin-left: -6px; } /* the full-width ： already spaces it */
+/* 安可 count (mouse wheel), on the same line as 安可 */
+.cf-enc { white-space: nowrap; }
+.cf-num { display: inline-flex; align-items: center; gap: 5px; margin-left: 2px; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+.cf-num b { min-width: 18px; text-align: center; font-size: 15px; color: var(--ink); }
+.cf-v { min-width: 38px; text-align: center; }
+.cf-num b.chg { color: var(--blue); }
+.cf-step { width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--blue-bd); background: var(--blue-soft); color: var(--blue);
+  font-weight: 700; font-size: 12px; padding: 0; line-height: 1; }
+.cf-detail .cf-sub { font-size: 13px; }
+.cf-btns { display: flex; justify-content: center; gap: 8px; margin-top: 12px; }
+.cf-btns button { min-width: 80px; padding: 7px 18px; border-radius: 6px; border: 1px solid #d6cfc3; background: #f1ede6; }
+.cf-btns button:hover { border-color: var(--blue-bd); }
+.cf-btns .yes { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 700; }
+.cf-btns .yes:hover { background: #3f6fca; }
+
+/* all three done: soft holographic fill + pastel rainbow frame (no badge) */
+.card.full, .tcard.full {
+  position: relative; border: 2px solid transparent;
+  background:
+    linear-gradient(115deg, #fddcee 0%, #dbe9ff 28%, #dbf6e2 50%, #fff0cc 72%, #e7daff 100%) padding-box,
+    linear-gradient(135deg, #f7b6dc, #f6dc9c, #a9e6c6, #a9cbf5, #d3b4f5) border-box;
+  box-shadow: 0 2px 10px rgba(170, 120, 220, .2);
+}
+.card.full .q.on, .tcard.full .q.on { background: rgba(255, 255, 255, .7); }

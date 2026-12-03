@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>1v1eow.tft 巡演收藏</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" href="favicon.png?v=2">
+  <link rel="stylesheet" href="style.css?v=25">
+</head>
+<body>
+  <header>
+    <h1 class="logo">1v1eow.tft <span>巡演收藏</span></h1>
+    <div class="nav-scroll-wrap">
+      <button class="nav-arrow left" id="navL" aria-label="向左捲動"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg></button>
+      <div class="nav-scroll" id="navScroll">
+        <nav>
+          <button data-tab="heroes" class="on"><span class="tn">英雄</span><span class="ns" id="heroSum"></span></button>
+          <button data-tab="traits"><span class="tn">特性</span><span class="ns" id="traitSum"></span></button>
+        </nav>
+        <div class="total">
+          <span class="tsum" id="totalSum"></span>
+          <span class="tpill"><b class="num" id="totalN">0</b><span class="tden">/<i id="totalD">360</i></span></span>
+        </div>
+      </div>
+      <button class="nav-arrow right" id="navR" aria-label="向右捲動"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></button>
+    </div>
+  </header>
+
+  <main id="heroes">
+    <div class="toolbar"><div class="chips" id="traitFilter"></div></div>
+    <div id="tiers"></div>
+  </main>
+
+  <main id="traits" class="hidden">
+    <div class="tgrid" id="traitList"></div>
+  </main>
+
+  <div id="tip" class="tip hidden"></div>
+
+  <div id="confirm" class="modal hidden">
+    <div class="box">
+      <div class="cf-q">要存檔嗎？</div>
+      <div class="cf-title" id="cfTitle"></div>
+      <div class="cf-detail" id="cfDetail"></div>
+      <div class="cf-btns">
+        <button id="cfNo">取消</button>
+        <button id="cfYes" class="yes">存檔</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="data.js?v=25"></script>
+  <script src="app.js?v=25"></script>
+</body>
+</html>
