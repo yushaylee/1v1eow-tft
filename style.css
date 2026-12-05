@@ -69,6 +69,7 @@ header > .logo, .total > * { white-space: nowrap; flex: none; }
 .nav-arrow.visible { display: flex; }
 .nav-arrow:hover { background: rgba(214, 202, 255, .95); }
 .logo { margin: 0; display: flex; flex-direction: column; line-height: 1.1; font-family: 'Outfit', 'Segoe UI', sans-serif; font-weight: 500; font-size: 22px; letter-spacing: .5px; color: #cdbdff; }
+header .logo { cursor: pointer; user-select: none; }  /* click = back to top */
 .logo span { margin-top: 2px; font-family: 'Segoe UI', 'Noto Sans TC', sans-serif; font-size: 13px; letter-spacing: 2px; color: #a99bd6; }  /* 巡演收藏 always on its own line under the name */
 
 /* tabs = the mint 英雄 / lavender 特性 tabs of the game, with the progress on them */
@@ -116,7 +117,7 @@ nav .ns .enc-edit:hover { background: rgba(255, 255, 255, .55); box-shadow: 0 0 
 .total i { font-style: normal; }
 main { max-width: 1400px; margin: 0 auto; padding: 14px 18px 40px; }
 
-/* trait filter chip (shows only when a trait is picked) */
+/* toolbar above the list (隱藏已完成 / 收合記憶類型) */
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 4px; }
 .toolbar:not(:has(button)) { display: none; }
 #heroes .toolbar { margin: 2px 0 2px; }
@@ -129,10 +130,6 @@ main { max-width: 1400px; margin: 0 auto; padding: 14px 18px 40px; }
 .sw:hover .track { box-shadow: inset 0 1px 2px rgba(60, 40, 10, .18), 0 0 0 2px var(--blue-soft); }
 #traits .toolbar { gap: 16px; }
 #traits .nomatch { grid-column: 1 / -1; }
-.chips { display: flex; gap: 6px; flex-wrap: wrap; }
-.chips button { display: inline-flex; align-items: center; gap: 5px; background: var(--card); border: 2px solid var(--blue-bd);
-  border-radius: 999px; padding: 3px 12px; color: var(--blue); font-size: 13px; font-weight: 600; }
-.chips .x { margin-left: 2px; opacity: .7; }
 
 /* ── tiers ── */
 .tier { margin-top: 18px; }
@@ -180,8 +177,6 @@ main { max-width: 1400px; margin: 0 auto; padding: 14px 18px 40px; }
 .trs { display: flex; flex-direction: column; gap: 1px; margin-top: 3px; }
 .tr { display: inline-flex; align-items: center; gap: 4px; width: fit-content; max-width: 100%; padding: 0 4px 0 1px; border-radius: 4px;
   font-size: 12px; color: var(--ink-dim); background: none; border: none; line-height: 17px; }
-.tr:hover { color: var(--ink); background: rgba(79, 127, 216, .10); }
-.tr.on { color: var(--blue); font-weight: 600; }
 .tr i, i.ti { width: 14px; height: 14px; flex: none; background: currentColor; display: inline-block;
   -webkit-mask: var(--m) center / contain no-repeat; mask: var(--m) center / contain no-repeat; }
 .tr span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

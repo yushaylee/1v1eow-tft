@@ -34,7 +34,6 @@
   // edits (S.he heroes, S.te traits). First load after the change starts them from the old ticks.
   if (S.he == null) S.he = D.heroes.filter(eDone).length;
   if (S.te == null) S.te = D.traits.filter(t => S.t[t.name].e).length;
-  let traitSel = null;
   // 隱藏已完成: one switch per tab, remembered per browser. "完成" = ♪ and ★ both ticked (the rainbow cards).
   const HIDE = 'ovo-tft-quest-hide';
   let hide = { h: false, t: false };
@@ -49,7 +48,6 @@
   }
 
   // ── heroes ──
-  const traitIcon = t => D.traitIcons[t] ? `<i class="ti" style="--m:url('${D.traitIcons[t]}')"></i>` : '';
   const qBtn = (h, k) => {
     const st = S.h[h.id];
     return `<button class="q ${k}${st[k] ? ' on' : ''}" data-q="${k}"><i class="qi ${k}"></i></button>`;
@@ -60,7 +58,7 @@
     const full = st.m && st.s, none = !st.m && !st.s;
     const lk = h.unlock ? '<span class="lk"></span>' : '';
     const lv = h.unlock && h.unlock.level ? `<span class="lv">Lv${h.unlock.level}</span>` : '';
-    const trs = h.traits.map(t => `<button class="tr${t === traitSel ? ' on' : ''}" data-trait="${esc(t)}"><i style="--m:url('${D.traitIcons[t] || ''}')"></i><span>${esc(t)}</span></button>`).join('');
+    const trs = h.traits.map(t => `<span class="tr"><i style="--m:url('${D.traitIcons[t] || ''}')"></i><span>${esc(t)}</span></span>`).join('');  // plain labels (the click-to-filter was dropped)
     return `<div class="card c${h.cost}${full ? ' full' : ''}${none ? ' none' : ''}" data-id="${h.id}">
       <div class="pf" data-tipable>${lk}<img src="${h.icon}" alt="" loading="lazy"></div>
       <div class="info"><div class="nm" data-tipable>${esc(h.name)}${lv}</div><div class="trs">${trs}</div></div>
@@ -104,12 +102,12 @@
     const tiers = [...new Set(D.heroes.map(h => h.cost))];
     let html = '';
     for (const c of tiers) {
-      const vis = D.heroes.filter(h => h.cost === c).filter(h => !traitSel || h.traits.includes(traitSel)).filter(h => !hide.h || !heroDone(h));
+      const vis = D.heroes.filter(h => h.cost === c).filter(h => !hide.h || !heroDone(h));
       if (!vis.length) continue;
       html += `<section class="tier c${c}"><div class="tier-h"><div class="tl"><span class="dot"></span><h2>${COST_NAME[c]}</h2></div>${rulesHTML(c)}</div>
         <div class="grid">${vis.map(cardHTML).join('')}</div></section>`;
     }
-    $('#tiers').innerHTML = html || `<div class="nomatch">${hide.h ? '全部都完成了！' : '沒有符合的英雄'}</div>`;
+    $('#tiers').innerHTML = html || '<div class="nomatch">全部都完成了！</div>';
     renderSum();
   }
 
@@ -129,8 +127,6 @@
     setNum($('#totalN'), n);
     $('#totalD').textContent = D.total;
     navArrows();
-    $('#traitFilter').innerHTML = traitSel
-      ? `<button class="on" data-clear-trait>${traitIcon(traitSel)}${esc(traitSel)}<span class="x">✕</span></button>` : '';
   }
 
   // only the touched card + counters re-render, so the page does not jump while ticking
@@ -202,6 +198,8 @@
   }
   function hidePop() { popFor = null; $('#tpop').classList.add('hidden'); }
   addEventListener('keydown', ev => { if (ev.key === 'Escape') hidePop(); });
+  // logo = back to the top of the page (stays on the current tab)
+  $('header .logo').addEventListener('click', () => scrollTo({ top: 0, behavior: 'smooth' }));
   addEventListener('scroll', () => popFor && hidePop(), { passive: true });
   addEventListener('resize', () => popFor && hidePop());
   function renderTraits() {
@@ -325,9 +323,6 @@
     const sw = t.closest('.sw');
     if (sw) { const k = sw.id === 'hideH' ? 'h' : 't'; setHide(k, !hide[k]); k === 'h' ? render() : renderTraits(); return; }
     if (t.closest('#foldBtn')) { setFold(!$('#traits').classList.contains('folded')); return; }
-    if (t.closest('[data-clear-trait]')) { traitSel = null; render(); return; }
-    const tr = t.closest('.tr');
-    if (tr) { traitSel = traitSel === tr.dataset.trait ? null : tr.dataset.trait; render(); return; }
 
     const q = t.closest('.card .q');
     if (!q) return;
