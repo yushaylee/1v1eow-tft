@@ -70,7 +70,7 @@ header > .logo, .total > * { white-space: nowrap; flex: none; }
 .nav-arrow:hover { background: rgba(214, 202, 255, .95); }
 .logo { margin: 0; display: flex; flex-direction: column; line-height: 1.1; font-family: 'Outfit', 'Segoe UI', sans-serif; font-weight: 500; font-size: 22px; letter-spacing: .5px; color: #cdbdff; }
 header .logo { cursor: pointer; user-select: none; }  /* click = back to top */
-.logo .sub { margin-top: 2px; font-family: 'Segoe UI', 'Noto Sans TC', sans-serif; font-size: 13px; letter-spacing: 2px; color: #a99bd6; }  /* 巡演收藏 always on its own line under the name */
+.logo .sub { margin-top: 6px; font-family: 'Segoe UI', 'Noto Sans TC', sans-serif; font-size: 13px; letter-spacing: 2px; color: #a99bd6; }  /* 巡演收藏 always on its own line under the name */
 
 /* tabs = the mint 英雄 / lavender 特性 tabs of the game, with the progress on them */
 nav { display: flex; gap: 8px; }
