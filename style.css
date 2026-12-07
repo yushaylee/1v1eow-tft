@@ -320,3 +320,19 @@ main { max-width: 1400px; margin: 0 auto; padding: 14px 18px 40px; }
 .logo .ln { display: flex; align-items: center; }
 .logo .th { width: 19.4px; height: 19.4px; flex: none; }
 .logo .th { position: relative; top: 3px; }   /* centred on the letters of 1v1eow (measured) */
+
+/* ☰ season menu, copied from the 1v1eow tool's ☰ (same button, menu, colours): one line per season's 巡演收藏 page
+   (SEASONS in app.js), the current one lit; then a thin line and the plain text「Threads @1v1eow」 */
+.sw-btn { flex: none; width: 30px; height: 30px; margin: 0 12px 0 0; border-radius: 8px; border: 1px solid #4d4893; background: transparent;
+  color: #cfcbf0; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+.sw-btn:hover, .sw-btn.open { border-color: #8fb4ff; color: #ece9fa; background: rgba(143, 180, 255, .12); }
+.sw-btn svg { display: block; }
+.sw-menu { position: fixed; z-index: 110; min-width: 96px; padding: 5px; border-radius: 10px; background: #1b1830; border: 1px solid #38336a;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .5); display: flex; flex-direction: column; gap: 2px; }
+.sw-menu.hidden { display: none; }
+.sw-menu button { height: 32px; padding: 0 12px 1px; border: 0; border-radius: 7px; background: transparent; color: #cfcbf0;
+  font-size: 13px; text-align: left; white-space: nowrap; }
+.sw-menu button:hover { background: rgba(143, 180, 255, .12); color: #ece9fa; }
+.sw-menu button.cur { cursor: default; color: #ece9fa; background: rgba(143, 180, 255, .12); }
+.sw-menu .sw-by { margin: 3px 2px 0; padding: 7px 10px 3px; border-top: 1px solid #2e2a55; color: #7d79a8; font-size: 11px;
+  white-space: nowrap; cursor: default; user-select: none; }

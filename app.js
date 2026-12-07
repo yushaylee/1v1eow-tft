@@ -201,6 +201,28 @@
   // logo = back to the top of the page (stays on the current tab)
   $('header .logo').addEventListener('click', () => scrollTo({ top: 0, behavior: 'smooth' }));
   addEventListener('scroll', () => popFor && hidePop(), { passive: true });
+
+  // ☰ season menu (copied from the 1v1eow tool): one line per season's page; a new season = one more line here
+  // (href relative to this page). The current page is lit and does nothing.
+  const SEASONS = [{ name: 'S19 巡演收藏', href: null }];
+  const swBtn = $('#swBtn'), swMenu = $('#swMenu');
+  swMenu.innerHTML = SEASONS.map((x, i) => `<button type="button" data-i="${i}"${x.href ? '' : ' class="cur"'}>${esc(x.name)}</button>`).join('')
+    + '<div class="sw-by">Threads @1v1eow</div>';
+  const swClose = () => { swMenu.classList.add('hidden'); swBtn.classList.remove('open'); };
+  swBtn.addEventListener('click', ev => {
+    ev.stopPropagation();
+    if (!swMenu.classList.contains('hidden')) return swClose();
+    const r = swBtn.getBoundingClientRect();
+    swMenu.style.left = r.left + 'px'; swMenu.style.top = (r.bottom + 6) + 'px';
+    swMenu.classList.remove('hidden'); swBtn.classList.add('open');
+  });
+  document.addEventListener('click', ev => { if (!swMenu.contains(ev.target)) swClose(); });
+  addEventListener('keydown', ev => { if (ev.key === 'Escape') swClose(); });
+  addEventListener('resize', swClose);
+  swMenu.querySelectorAll('button').forEach(b => b.onclick = () => {
+    swClose();
+    const x = SEASONS[b.dataset.i]; if (x.href) location.href = x.href;
+  });
   addEventListener('resize', () => popFor && hidePop());
   function renderTraits() {
     const vis = D.traits.filter(t => !hide.t || !traitDone(t));
