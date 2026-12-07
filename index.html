@@ -3,10 +3,26 @@
 <head>
   <meta charset="utf-8">
   <title>1v1eow TFT</title>
-  <!-- 1v1eow TFT: one folder per season (s19/, later s20/ ...); this page just opens the newest season -->
-  <meta http-equiv="refresh" content="0; url=s19/">
-  <script>location.replace('s19/' + location.search + location.hash);</script>
+  <!-- 1v1eow TFT: one folder per season (s19/, s20/ ...); some seasons may have no folder (no 巡演收藏 that season).
+       This page opens the newest one by itself: it checks the next 10 numbers at once, and if any exists it jumps to the
+       highest of those and checks the 10 after it again; so gaps of up to 9 seasons are fine and a new season needs no
+       change here. Each missing number shows one 404 in the console: that is normal. -->
+  <noscript><meta http-equiv="refresh" content="0; url=s19/"></noscript>
   <link rel="icon" type="image/png" href="s19/favicon.png?v=3">
+  <script>
+    (async () => {
+      let n = 19;   // the first season in this site
+      const has = k => fetch(`s${k}/`, { method: 'HEAD', cache: 'no-store' }).then(r => r.ok, () => false);
+      for (;;) {
+        const next = Array.from({ length: 10 }, (_, i) => n + 1 + i);
+        const ok = await Promise.all(next.map(has));
+        const top = next.filter((k, i) => ok[i]).pop();
+        if (!top) break;
+        n = top;
+      }
+      location.replace(`s${n}/` + location.search + location.hash);
+    })();
+  </script>
 </head>
-<body><a href="s19/">S19 巡演收藏</a></body>
+<body><noscript><a href="s19/">S19 巡演收藏</a></noscript></body>
 </html>
